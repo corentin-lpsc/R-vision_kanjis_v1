@@ -2,6 +2,7 @@ import json, os, random, tkinter as tk
 from tkinter import messagebox
 from PIL import Image, ImageDraw, ImageFont, ImageTk
 from strokes import load_strokes
+import tkinter.font as tkfont
 
 BASE = os.path.dirname(os.path.abspath(__file__))
 FONT_PATH = os.path.join(BASE, "Klee_One", "KleeOne-Regular.ttf")
@@ -17,6 +18,14 @@ POINTS_PER_NOTE = 2.4
 class App(tk.Tk):
     def __init__(self):
         super().__init__()
+        self.zoom = 1.0
+        self.img_px = 280
+        self.base_sizes = {n: tkfont.nametofont(n).cget("size")
+                           for n in ("TkDefaultFont", "TkTextFont", "TkMenuFont")}
+        self.title_font = tkfont.nametofont("TkDefaultFont").copy()
+        self.title_font.configure(size=20, weight="bold")
+        self.text_font = tkfont.nametofont("TkDefaultFont").copy()
+        self.text_font.configure(size=12)
         self.title("Kanji quotidiens")
         self.geometry("580x780")
         with open(KANJI_PATH, encoding="utf-8") as f:
@@ -35,6 +44,11 @@ class App(tk.Tk):
         self.container = tk.Frame(self, padx=20, pady=15)
         self.container.pack(fill="both", expand=True)
         self.bind("<Key>", self.on_key)
+        for seq in ("<Control-plus>", "<Control-equal>", "<Control-KP_Add>"):
+            self.bind(seq, lambda e: self.set_zoom(1.1))
+        for seq in ("<Control-minus>", "<Control-KP_Subtract>"):
+            self.bind(seq, lambda e: self.set_zoom(1 / 1.1))
+        self.bind("<Control-0>", lambda e: self.set_zoom(1 / self.zoom))
         self.show_menu()
 
     # ---------- utilitaires ----------
@@ -50,9 +64,10 @@ class App(tk.Tk):
             w.destroy()
 
     def make_photo(self, kanji):
-        font = ImageFont.truetype(FONT_PATH, 220)
-        img = Image.new("RGB", (280, 280), "white")
-        ImageDraw.Draw(img).text((140, 140), kanji, font=font, fill="black", anchor="mm")
+        size = self.img_px
+        font = ImageFont.truetype(FONT_PATH, int(size * 0.78))
+        img = Image.new("RGB", (size, size), "white")
+        ImageDraw.Draw(img).text((size // 2, size // 2), kanji, font=font, fill="black", anchor="mm")
         self.photo = ImageTk.PhotoImage(img)
         return self.photo
     
@@ -106,11 +121,28 @@ class App(tk.Tk):
             lines += [f"{w['written']} ({w['reading']}) : {w['gloss']}" for w in k["words"]]
         return "\n".join(lines)
 
+    def set_zoom(self, factor):
+        self.zoom = max(0.6, min(3.0, round(self.zoom * factor, 2)))
+        for name, base in self.base_sizes.items():
+            tkfont.nametofont(name).configure(size=int(round(base * self.zoom)))
+        self.title_font.configure(size=int(round(20 * self.zoom)))
+        self.text_font.configure(size=int(round(12 * self.zoom)))
+        self.img_px = int(280 * self.zoom)
+        self.refresh()
+
+    def refresh(self):
+        if self.stage == "question":
+            self.render(False)
+        elif self.stage in ("next", "rate"):
+            self.render(True)
+        else:
+            self.show_menu()
+
     # ---------- menu ----------
     def show_menu(self, message=""):
         self.stage = None
         self.clear()
-        tk.Label(self.container, text="Kanji quotidiens", font=("TkDefaultFont", 20, "bold")).pack(pady=(30, 20))
+        tk.Label(self.container, text="Kanji quotidiens", font=self.title_font).pack(pady=(30, 20))
         entries = [
             ("1 - Apprendre de nouveaux kanji", self.start_learn),
             ("2 - Réviser des kanji", lambda: self.start_review("review")),
@@ -119,7 +151,7 @@ class App(tk.Tk):
         ]
         for text, cmd in entries:
             tk.Button(self.container, text=text, command=cmd, width=42, pady=8).pack(pady=6)
-        tk.Label(self.container, text=message, fg="firebrick", wraplength=500, justify="center").pack(pady=20)
+        tk.Label(self.container, text=message, fg="firebrick", wraplength=int(500 * self.zoom), justify="center").pack(pady=20)
         learned = len(self.progress)
         tk.Label(self.container, text=f"{learned} kanji appris").pack(side="bottom")
 
@@ -176,7 +208,7 @@ class App(tk.Tk):
             header += f"     Score : {self.progress[x]:.0f} %"
         tk.Label(self.container, text=header).pack(pady=(0, 8))
 
-        img_frame = tk.Frame(self.container, width=280, height=280)
+        img_frame = tk.Frame(self.container, width=self.img_px, height=self.img_px)        
         img_frame.pack_propagate(False)
         img_frame.pack()
         show_image = answered or kind in ("kanji", "learn")
@@ -195,7 +227,7 @@ class App(tk.Tk):
         else:
             text = "Quelles lectures ? Quel sens ?"
         tk.Label(self.container, text=text, justify="left", anchor="w",
-                 wraplength=520, font=("TkDefaultFont", 12)).pack(pady=12, fill="x")
+                 wraplength=int(520 * self.zoom), font=self.text_font).pack(pady=12, fill="x")
 
         buttons = tk.Frame(self.container)
         buttons.pack(side="bottom", pady=5)

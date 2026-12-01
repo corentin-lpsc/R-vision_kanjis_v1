@@ -11,6 +11,7 @@ Petit programme en Python, avec une interface graphique, pour apprendre les kanj
 - **Tracé animé** : un bouton « Voir le tracé » dessine le kanji trait par trait, dans l'ordre.
 - **Police manuscrite** : les kanji sont affichés avec Klee One, proche de l'écriture scolaire, pour les recopier facilement sur un cahier.
 - **Progression** : chaque kanji a un score de maîtrise de 0 à 100 %, sauvegardé dans `progress.json`.
+- **Zoom** : `Ctrl` + `+` / `Ctrl` + `-` pour agrandir ou réduire l'interface, `Ctrl` + `0` pour revenir à la taille normale.
 
 ## Installation
 
@@ -71,6 +72,7 @@ Une note de 0 n'ajoute rien, une note de 5 ajoute 12 points. Pour le tirage des 
 - Les niveaux N5 à N1 ne sont pas officiels : le JLPT ne publie plus de liste de kanji depuis 2010. Les niveaux viennent de listes reconstruites par la communauté.
 - Les mots sont triés par fréquence dans la presse japonaise, donc certains sont peu utiles pour un débutant.
 - Les définitions sont en anglais.
+- Les mots sont triés par fréquence d'usage (bibliothèque `wordfreq`), après filtrage des entrées rares du dictionnaire. Le classement n'est pas parfait : quelques mots rares, techniques ou des noms de lieux peuvent apparaître.
 
 ## Crédits et licences
 
@@ -78,3 +80,4 @@ Une note de 0 n'ajoute rien, une note de 5 ajoute 12 points. Pour le tirage des 
 - Tracés : [KanjiVG](http://kanjivg.tagaini.net) (Ulrich Apel), licence CC BY-SA 3.0. Ces fichiers ne sont pas inclus dans ce dépôt, ils sont téléchargés séparément.
 - Police : [Klee One](https://fonts.google.com/specimen/Klee+One), sous licence SIL Open Font License (voir `Klee_One/OFL.txt`).
 - Code : licence MIT (voir `LICENSE`).
+- Fréquences des mots : [wordfreq](https://github.com/rspeer/wordfreq), utilisé uniquement par `fetch_words.py`.

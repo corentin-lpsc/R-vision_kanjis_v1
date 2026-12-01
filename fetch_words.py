@@ -1,4 +1,5 @@
 import json, re, sys, time, urllib.parse, urllib.request
+from wordfreq import zipf_frequency
 
 BASE = "https://kanjiapi.dev/v1"
 LEVEL = int(sys.argv[1]) if len(sys.argv) > 1 else 5
@@ -15,19 +16,27 @@ def nf_rank(priorities):
     return min(nfs) if nfs else 99
 
 def best_words(kanji, n=10):
-    cands = []
+    found = {}
     for w in get(f"words/{kanji}"):
         gloss = w["meanings"][0]["glosses"][0]
         for v in w["variants"]:
-            if v["priorities"] and kanji in v["written"] and 1 < len(v["written"]) <= 3 and not re.search(r"[0-9０-９]", v["written"]):
-                cands.append(((0 if "ichi1" in v["priorities"] else 1, nf_rank(v["priorities"])), v["written"], v["pronounced"], gloss))
-                break
-    cands.sort()
-    seen, out = set(), []
-    for _, written, pron, gloss in cands:
-        if written not in seen:
-            seen.add(written)
-            out.append({"written": written, "reading": pron, "gloss": gloss})
+            wr = v["written"]
+            if not v["priorities"] or kanji not in wr or not (1 < len(wr) <= 3) or re.search(r"[0-9０-９]", wr):
+                continue
+            has_prio = bool(v["priorities"])
+            cur = found.get(wr)
+            # pour un même mot, on garde la lecture marquée comme courante
+            if cur is None or (has_prio and not cur["prio"]):
+                found[wr] = {"written": wr, "reading": v["pronounced"], "gloss": gloss, "prio": has_prio}
+    ranked = sorted(found.values(), key=lambda c: (-zipf_frequency(c["written"], "ja"), c["written"]))
+    out = []
+    for c in ranked:
+        w = c["written"]
+        if w.endswith(tuple("のでにはをがもとかへや")):
+            continue
+        if any(o["written"] in w for o in out):
+            continue
+        out.append({"written": w, "reading": c["reading"], "gloss": c["gloss"]})
         if len(out) == n:
             break
     return out
